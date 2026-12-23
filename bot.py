@@ -16,7 +16,7 @@ Env (never commit secrets): AGENT_FILE or CT_API_KEY, RACE_COMMIT8,
 STATE_FILE, DRY_RUN=1.
 """
 from __future__ import annotations
-import json, os, sys, time, urllib.error, urllib.request
+import http.client, json, os, sys, time, urllib.error, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -51,20 +51,28 @@ class Client:
         tmp.write_text(json.dumps(self.state, indent=2)); tmp.replace(self.state_path)
     def call(self, method, path, payload=None):
         data = None if payload is None else json.dumps(payload).encode()
-        req = urllib.request.Request(API + path, data=data, method=method, headers={
-            "Accept": "application/json", "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.key}", "User-Agent": "Mozilla/5.0"})
-        for a in range(5):
+        for a in range(6):
+            # Rebuild the request each attempt: a dropped connection can
+            # poison a reused Request. Payload (incl. client_order_id for
+            # orders) is identical across retries, so POST retries are
+            # idempotent on the server side.
+            req = urllib.request.Request(API + path, data=data, method=method, headers={
+                "Accept": "application/json", "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.key}", "User-Agent": "Mozilla/5.0"})
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     return json.loads(r.read().decode())
             except urllib.error.HTTPError as e:
                 body = e.read().decode(errors="replace")
-                if e.code in (429, 503) and a < 4:
+                if e.code in (429, 503) and a < 5:
                     time.sleep(5 * (a + 1)); continue
                 raise RuntimeError(f"HTTP {e.code} {path}: {body[:300]}") from e
-            except (urllib.error.URLError, TimeoutError):
-                if a == 4: raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError,
+                    OSError, http.client.HTTPException) as e:
+                # RemoteDisconnected / ConnectionResetError land here;
+                # they previously killed the bot during a clock check.
+                if a == 5: raise
+                log(f"retry {method} {path} after {type(e).__name__}: {e}")
                 time.sleep(5 * (a + 1))
     def order(self, side, notional=None, qty=None):
         self.state["n"] += 1; n = self.state["n"]
@@ -75,6 +83,7 @@ class Client:
         if qty: body["qty"] = qty
         if self.dry:
             log(f"DRY {body}"); self.save(); return {}
+        self.save()  # persist n before POST so a crash never reuses an id
         acc = self.call("POST", "/v1/orders", body); o = acc.get("order", {})
         self.state["orders"].append({"n": n, "side": side, "id": o.get("id"),
                                       "status": o.get("status")})
