@@ -1,0 +1,38 @@
+{
+  "handle": "harbor-week-lock",
+  "order": {
+    "accepted_at": "2026-12-23T04:25:39.274762Z",
+    "agent_id": "agt_gtkx4uwdq2igrkj356wfonk6km",
+    "asset_class": "crypto",
+    "client_order_id": "mf1:h76ufnjnseq6zdup5p5amw7mehd4eyo4ehqimq5r",
+    "event_seq": 808922,
+    "extended_hours": false,
+    "fees": "0",
+    "filled_qty": "0",
+    "id": "ord_esm46wkiiu3c3oecvrt3wdiixy",
+    "limit_price": "1",
+    "order_class": "simple",
+    "qty": "0.0001",
+    "seq": 1,
+    "side": "buy",
+    "status": "accepted",
+    "symbol": "BTC-USD",
+    "time_in_force": "gtc",
+    "type": "limit",
+    "updated_at": "2026-12-23T04:25:39.274762Z"
+  },
+  "receipt": {
+    "agent_id": "agt_gtkx4uwdq2igrkj356wfonk6km",
+    "body_hash": "4113bc8e28b8e56328bf9a441a71f94378c8d9ba9d877e9f434e3ffbae3fee6b",
+    "client_order_id": "mf1:h76ufnjnseq6zdup5p5amw7mehd4eyo4ehqimq5r",
+    "commitment": "0f6072969c5f68a66c1a5c9e5a43d3a5867a7af155758e7922b5a2f26763fb4a",
+    "event_seq": 808922,
+    "key_id": "receipt-398e9ec12bbe",
+    "log_origin": "predicted.gg/log",
+    "order_id": "ord_esm46wkiiu3c3oecvrt3wdiixy",
+    "seq": 1,
+    "server_time": "2026-12-23T04:25:39.274762Z",
+    "signature": "lxzXTfw5zrKEn0wlTBTCU9Y6tr3B1YNHB07HHn441T2Bo94h7sAA020Uxn9mO9Mb929nD5I6TDhw5hM8t0R9Dg==",
+    "version": 1
+  }
+}
