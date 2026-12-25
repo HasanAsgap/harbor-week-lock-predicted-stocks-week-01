@@ -73,7 +73,7 @@ class Client:
                 # they previously killed the bot during a clock check.
                 if a == 5: raise
                 log(f"retry {method} {path} after {type(e).__name__}: {e}")
-                time.sleep(5 * (a + 1))
+                time.sleep(2 * (a + 1))
     def order(self, side, notional=None, qty=None):
         self.state["n"] += 1; n = self.state["n"]
         body = {"client_order_id": f"mf1.{self.commit8}.{n}", "symbol": SYMBOL,
@@ -95,8 +95,19 @@ class Client:
             if p.get("symbol") == SYMBOL: return float(p.get("qty") or 0)
         return 0.0
     def stock_fills(self):
-        return len([f for f in self.call("GET", "/v1/fills?limit=500").get("items", [])
-                    if f.get("asset_class") == "stock"])
+        # limit=500 (even >=11) responses truncate mid-chunk server-side
+        # (IncompleteRead, proven 24 Dec 02:39 WIB); page small with the
+        # after=<offset> cursor and dedupe by event_seq instead.
+        seen, after = {}, 0
+        for _ in range(40):
+            d = self.call("GET", f"/v1/fills?limit=5&after={after}")
+            items = d.get("items", [])
+            for f in items:
+                seen[f.get("event_seq")] = f.get("asset_class")
+            if not d.get("has_more") or not items:
+                break
+            after += len(items)
+        return sum(1 for v in seen.values() if v == "stock")
     def market_open(self):
         c = self.call("GET", "/v1/clock")
         s = next((x for x in c.get("classes", []) if x.get("asset_class") == "stock"), {})
@@ -115,13 +126,14 @@ def flatten(c, reason):
     log(f"WARNING still holding {c.spy_qty()} ({reason})")
 
 def micro(c):
+    if c.state.get("fills_done"): log("fills already done, skip micro"); return
     while c.stock_fills() < TARGET_FILLS and now() < ts(FINAL_FLATTEN):
         if not c.market_open(): time.sleep(30); continue
         c.order("buy", notional=MICRO); time.sleep(4)
         q = c.spy_qty()
         if q > 0: c.order("sell", qty=f"{q:.6f}".rstrip("0").rstrip("."))
         time.sleep(4)
-    log(f"stock fills {c.stock_fills()}")
+    c.state["fills_done"]=True; c.save(); log("stock fills done")
 
 def trade(c):
     st = c.state
