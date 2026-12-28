@@ -116,8 +116,11 @@ class Client:
         clock = self.call("GET", "/v1/clock")
         for cls in clock.get("classes", []):
             if cls.get("asset_class") == "stock":
-                return bool(cls.get("is_open"))
-        return bool(clock.get("is_open"))
+                # Live clock field is "open" (verified 29Des04:47WIB);
+                # after_hours has open=True but takes_market_orders=False.
+                return bool(cls.get("open")) and bool(
+                    cls.get("takes_market_orders"))
+        return bool(clock.get("open"))
 
     def positions(self):
         return {p.get("symbol"): float(p.get("qty") or 0)
