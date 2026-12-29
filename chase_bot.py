@@ -137,7 +137,8 @@ class Client:
                                  "side": side}
         self.save()
         body = {"client_order_id": f"mf1.{self.commit8}.{self.state['n']}",
-                "symbol": symbol, "side": side, "type": "market",
+                "symbol": symbol, "asset_class": "stock",
+                "side": side, "type": "market",
                 "time_in_force": "day"}
         if notional is not None:
             body["notional"] = f"{notional:.2f}"
