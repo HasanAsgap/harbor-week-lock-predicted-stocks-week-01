@@ -140,9 +140,9 @@ class Client:
                 "symbol": symbol, "side": side, "type": "market",
                 "time_in_force": "day"}
         if notional is not None:
-            body["notional"] = round(notional, 2)
+            body["notional"] = f"{notional:.2f}"
         if qty is not None:
-            body["qty"] = qty
+            body["qty"] = f"{qty:.2f}"
         if self.dry:
             log(f"DRY order {body}")
             result = {"dry": True}
